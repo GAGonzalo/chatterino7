@@ -1019,18 +1019,30 @@ void Split::mouseMoveEvent(QMouseEvent *event)
 
 void Split::keyPressEvent(QKeyEvent *event)
 {
-    (void)event;
-
     this->view_->unsetCursor();
     this->handleModifiers(QGuiApplication::queryKeyboardModifiers());
+
+    if ((event->key() == Qt::Key_Alt || event->key() == Qt::Key_Meta) &&
+        !event->isAutoRepeat())
+    {
+        this->view_->pause(PauseReason::ToggleKey);
+        event->accept();
+        return;
+    }
 }
 
 void Split::keyReleaseEvent(QKeyEvent *event)
 {
-    (void)event;
-
     this->view_->unsetCursor();
     this->handleModifiers(QGuiApplication::queryKeyboardModifiers());
+
+    if ((event->key() == Qt::Key_Alt || event->key() == Qt::Key_Meta) &&
+        !event->isAutoRepeat())
+    {
+        this->view_->unpause(PauseReason::ToggleKey);
+        event->accept();
+        return;
+    }
 }
 
 void Split::resizeEvent(QResizeEvent *event)
@@ -1393,6 +1405,7 @@ void Split::unpause()
 {
     this->view_->unpause(PauseReason::KeyboardModifier);
     this->view_->unpause(PauseReason::DoubleClick);
+    this->view_->unpause(PauseReason::ToggleKey);
     // Mouse intentionally left out, we may still have the mouse over the split
 }
 

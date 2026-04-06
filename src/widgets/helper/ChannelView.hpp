@@ -57,6 +57,7 @@ enum class PauseReason {
     Selection,
     DoubleClick,
     KeyboardModifier,
+    ToggleKey,
 };
 
 enum class FromTwitchLinkOpenChannelIn {
