@@ -143,6 +143,11 @@ public:
 
     std::set<QString> getVisibleChannelNames() const;
 
+    /// Calls the given callback for each open window.
+    ///
+    /// @param cb Callback that receives a pointer to each window
+    void forEachWindow(const std::function<void(Window *)> &cb);
+
     /// Signals
     pajlada::Signals::NoArgSignal gifRepaintRequested;
 

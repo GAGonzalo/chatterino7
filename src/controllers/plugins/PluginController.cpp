@@ -22,6 +22,7 @@
 #    include "controllers/plugins/api/JSON.hpp"
 #    include "controllers/plugins/api/Message.hpp"
 #    include "controllers/plugins/api/WebSocket.hpp"
+#    include "controllers/plugins/api/WebSocketServer.hpp"
 #    include "controllers/plugins/LuaAPI.hpp"
 #    include "controllers/plugins/LuaUtilities.hpp"
 #    include "controllers/plugins/SolTypes.hpp"
@@ -29,6 +30,14 @@
 #    include "messages/MessageElement.hpp"
 #    include "singletons/Paths.hpp"
 #    include "singletons/Settings.hpp"
+#    include "singletons/WindowManager.hpp"
+#    include "widgets/Window.hpp"
+#    include "widgets/splits/Split.hpp"
+#    include "widgets/splits/SplitContainer.hpp"
+#    include "widgets/Notebook.hpp"
+#    include "common/Channel.hpp"
+#    include "providers/twitch/TwitchIrcServer.hpp"
+#    include "providers/kick/KickChatServer.hpp"
 
 #    include <lauxlib.h>
 #    include <lua.h>
@@ -242,10 +251,69 @@ void PluginController::initSol(sol::state_view &lua, Plugin *plugin)
     c2.set_function("log", &lua::api::c2_log);
     c2.set_function("later", &lua::api::c2_later);
 
+    c2.set_function("switch_to_channel", [](const QString &channelName) -> bool {
+        bool found = false;
+        getApp()->getWindows()->forEachWindow([&](Window *window) {
+            if (found)
+            {
+                return;
+            }
+            window->getNotebook().forEachSplit([&](Split *split) {
+                if (!found &&
+                    split->getChannel()->getName().toLower() ==
+                        channelName.toLower())
+                {
+                    getApp()->getWindows()->select(split);
+                    found = true;
+                }
+            });
+        });
+        return found;
+    });
+
+    c2.set_function("open_channel",
+                    [](const QString &channelName,
+                       const QString &provider) -> bool {
+                        ChannelPtr channel;
+                        if (provider == u"twitch")
+                        {
+                            channel = getApp()->getTwitch()->getOrAddChannel(
+                                channelName);
+                        }
+                        else if (provider == u"kick")
+                        {
+                            channel =
+                                getApp()->getKickChatServer()->getOrCreate(
+                                    channelName);
+                        }
+                        else
+                        {
+                            return false;
+                        }
+
+                        if (!channel ||
+                            channel == Channel::getEmpty())
+                        {
+                            return false;
+                        }
+
+                        // Replicate Split::joinChannelInNewTab logic
+                        auto &nb = getApp()
+                                       ->getWindows()
+                                       ->getMainWindow()
+                                       .getNotebook();
+                        SplitContainer *container = nb.addPage(true);
+                        auto *split = new Split(container);
+                        split->setChannel(channel);
+                        container->insertSplit(split);
+                        return true;
+                    });
+
     lua::api::ChannelRef::createUserType(c2);
     lua::api::HTTPResponse::createUserType(c2);
     lua::api::HTTPRequest::createUserType(c2);
     lua::api::WebSocket::createUserType(c2, plugin);
+    lua::api::WebSocketServer::createUserType(c2, plugin);
     lua::api::ConnectionHandle::createUserType(c2);
     lua::api::message::createUserType(c2);
     lua::api::images::createUserTypes(c2);
