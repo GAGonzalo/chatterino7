@@ -646,6 +646,14 @@ std::set<QString> WindowManager::getVisibleChannelNames() const
     return visible;
 }
 
+void WindowManager::forEachWindow(const std::function<void(Window *)> &cb)
+{
+    for (auto *window : this->windows_)
+    {
+        cb(window);
+    }
+}
+
 void WindowManager::encodeTab(SplitContainer *tab, bool isSelected,
                               QJsonObject &obj)
 {
